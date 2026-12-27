@@ -1,44 +1,59 @@
 # GlobalMarket Inventory (web)
 
-A small full-stack product inventory app built with Next.js 15 (App Router),
-React 19, and SQLite (Node's built-in `node:sqlite`, no native dependencies).
+A product inventory app built as a **static site** (Next.js static export) for GitHub Pages.
+There is no server and no database. All data lives in the browser.
 
-## Features
+## What it does
 
-- **Sign up / sign in / sign out** with email and password (scrypt-hashed).
-- Server-side sessions in SQLite, stored in an HTTP-only cookie (30 days).
-- **Inventory items** with SKU, name, description, stock quantity, unit price,
-  and currency (EUR, USD, GBP). Prices are stored as integer cents.
-- Pages to **list (with search), create, edit, and delete** items.
-- Each user only sees and changes their own items.
+- Sign up, sign in, and sign out. Passwords are hashed with PBKDF2 (SHA-256, 210k iterations).
+- Items per account: SKU, name, description, stock quantity, unit price (stored in cents), and currency (EUR, USD, GBP).
+- Pages to list (with search), create, edit, and delete items.
+- Each account sees only its own items.
 - Low-stock highlighting (5 units or fewer).
+
+## Important limits
+
+This is a client-side app. Read this before using it for real business data.
+
+- **Not secure sign-in.** Anyone who can use the browser profile can read the data and the password hashes.
+  Sign-in here is a convenience gate, not access control.
+- **Data stays in one browser.** Nothing syncs across devices or browsers. Clearing site data deletes everything.
+- **No backups.** Export is not implemented.
+
+If you need shared data or real accounts, you need a backend. The earlier server version
+(Next.js + SQLite) is in the git history before the static-site change.
 
 ## Run locally
 
-Requires Node.js 22.5 or newer.
+Requires Node.js 22 or newer.
 
 ```bash
 cd web
 npm install
-npm run dev        # development server on http://localhost:3000
-# or
-npm run build && npm run start
+npm run dev              # http://localhost:3000 (development)
+npm test                 # store and item-rule tests
+npm run build            # static export to web/out
 ```
 
-The database is created automatically at `web/data/app.db`. Set
-`DATABASE_PATH` to change the location.
+To preview the static build locally:
+
+```bash
+npm run build && cd out && python3 -m http.server 3000
+```
+
+## Deploy to GitHub Pages
+
+The workflow `.github/workflows/pages.yml` builds and deploys on every push to `main`.
+One-time setup in the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+The build uses `NEXT_PUBLIC_BASE_PATH=/<repo-name>`, so the site lives at
+`https://<user>.github.io/<repo-name>/`.
 
 ## Project layout
 
-- `app/` – pages and server actions (`actions.ts`)
-- `lib/db.ts` – SQLite connection and schema
-- `lib/auth.ts` – password hashing, sessions, `requireUser()`
-- `lib/items.ts` – item data access (server only)
-- `lib/item-shared.ts` – item types, validation, money helpers (client-safe)
-- `components/` – client forms for sign-in/up, items, and delete confirmation
-
-## Notes
-
-- Passwords must be at least 8 characters.
-- Deleting an item asks for confirmation in the browser.
-- This is a starter app: there is no rate limiting on sign-in and no password reset.
+- `app/` – pages (`/`, `/login/`, `/items/`, `/items/new/`, `/items/edit/?id=N`)
+- `lib/store.ts` – data store, with a pluggable backend (localStorage in the browser, memory in tests)
+- `lib/session.ts` – the single browser store instance
+- `lib/item-shared.ts` – item types, validation, and money helpers
+- `components/` – forms and buttons
+- `tests/store.test.mjs` – tests for the store and item rules

@@ -1,21 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
-import type { ItemState } from "@/app/actions";
-import { CURRENCIES, centsToInput, type Item, type ItemValues } from "@/lib/item-shared";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { CURRENCIES, centsToInput, parseItemForm, type Item, type ItemValues } from "@/lib/item-shared";
+import { getStore } from "@/lib/session";
 
-type Props = {
-  action: (prev: ItemState, formData: FormData) => Promise<ItemState>;
-  item?: Item;
-  submitLabel: string;
-};
+type Props = { item?: Item; submitLabel: string };
 
-export function ItemForm({ action, item, submitLabel }: Props) {
-  const [state, formAction, pending] = useActionState<ItemState, FormData>(action, {});
+export function ItemForm({ item, submitLabel }: Props) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [values, setValues] = useState<ItemValues | null>(null);
+  const [pending, setPending] = useState(false);
 
-  // After a failed submit the server returns the user's values; otherwise use the saved item.
-  const v: ItemValues = state.values ?? {
+  // After a failed submit, keep the user's values; otherwise use the saved item.
+  const v: ItemValues = values ?? {
     sku: item?.sku ?? "",
     name: item?.name ?? "",
     description: item?.description ?? "",
@@ -24,9 +24,31 @@ export function ItemForm({ action, item, submitLabel }: Props) {
     currency: item?.currency ?? "EUR",
   };
 
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const parsed = parseItemForm(new FormData(e.currentTarget));
+    if (!parsed.ok) {
+      setError(parsed.error);
+      setValues(parsed.values);
+      return;
+    }
+    setPending(true);
+    const store = getStore();
+    const result: { error?: string; notFound?: boolean } = item
+      ? store.updateItem(item.id, parsed.data)
+      : store.createItem(parsed.data);
+    if (result.error || result.notFound) {
+      setPending(false);
+      setError(result.error ?? "This item no longer exists.");
+      setValues(parsed.values);
+      return;
+    }
+    router.push("/items/");
+  }
+
   return (
-    <form action={formAction} className="stack card">
-      {state.error && <div className="alert" role="alert">{state.error}</div>}
+    <form onSubmit={onSubmit} className="stack card" key={item?.id ?? "new"}>
+      {error && <div className="alert" role="alert">{error}</div>}
 
       <div className="row">
         <label>
@@ -67,7 +89,7 @@ export function ItemForm({ action, item, submitLabel }: Props) {
         <button className="btn btn-primary" type="submit" disabled={pending}>
           {pending ? "Saving…" : submitLabel}
         </button>
-        <Link href="/items" className="btn">Cancel</Link>
+        <Link href="/items/" className="btn">Cancel</Link>
       </div>
     </form>
   );

@@ -7,10 +7,9 @@
     "incremental": false,
     "jsx": "preserve",
     "plugins": [],
-    "baseUrl": "..",
-    "paths": { "@/*": ["./*"] },
+    "lib": ["es2022", "dom"],
     "outDir": "../.test-build",
     "rootDir": ".."
   },
-  "include": ["../lib/**/*.ts", "../app/actions.ts"]
+  "include": ["../lib/store.ts", "../lib/item-shared.ts"]
 }

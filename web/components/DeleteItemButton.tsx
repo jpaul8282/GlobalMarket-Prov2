@@ -1,17 +1,22 @@
 "use client";
 
-import { deleteItemAction } from "@/app/actions";
+import { useRouter } from "next/navigation";
+import { getStore } from "@/lib/session";
 
-export function DeleteItemButton({ id, name }: { id: number; name: string }) {
+export function DeleteItemButton({ id, name, onDeleted }: { id: number; name: string; onDeleted?: () => void }) {
+  const router = useRouter();
   return (
-    <form
-      action={deleteItemAction.bind(null, id)}
-      className="inline"
-      onSubmit={(e) => {
-        if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) e.preventDefault();
+    <button
+      className="btn btn-small btn-danger"
+      type="button"
+      onClick={() => {
+        if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return;
+        getStore().deleteItem(id);
+        if (onDeleted) onDeleted();
+        else router.push("/items/");
       }}
     >
-      <button className="btn btn-small btn-danger" type="submit">Delete</button>
-    </form>
+      Delete
+    </button>
   );
 }
