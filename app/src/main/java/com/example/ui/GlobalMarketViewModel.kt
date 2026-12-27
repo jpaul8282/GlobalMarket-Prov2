@@ -128,6 +128,8 @@ data class StripePayoutUiState(
     val isSubmittingPayout: Boolean = false,
     val isCancelingPayoutId: String? = null,
     val availableBalances: List<StripeCurrencyBalance> = emptyList(),
+    /** True once Stripe has returned a balance at least once; distinguishes "zero" from "not checked yet". */
+    val balancesLoaded: Boolean = false,
     val pendingBalances: List<StripeCurrencyBalance> = emptyList(),
     val remotePayouts: List<StripePayoutItem> = emptyList(),
     val lastStripePayout: StripePayoutItem? = null,
@@ -138,21 +140,23 @@ data class StripePayoutUiState(
     val lastSyncedEpochMs: Long? = null
 )
 
+// Defaults are intentionally blank: no personal bank or PayPal details ship in the app.
+// The owner enters their own details in Payout Credentials.
 data class BankWireDetails(
-    val bankName: String = "ING Bank N.V.",
-    val accountHolderName: String = "J.P. Westerveld",
-    val accountNumberOrIban: String = "NL43INGB0006372146",
-    val swiftBic: String = "INGBL2A",
-    val routingNumber: String = "INGBL2A",
-    val country: String = "Netherlands",
-    val intermediaryBank: String = "ING Bank Amsterdam (SEPA)"
+    val bankName: String = "",
+    val accountHolderName: String = "",
+    val accountNumberOrIban: String = "",
+    val swiftBic: String = "",
+    val routingNumber: String = "",
+    val country: String = "",
+    val intermediaryBank: String = ""
 )
 
 data class PayPalDetails(
-    val paypalEmailOrId: String = "westerveldjp@gmail.com",
-    val recipientName: String = "Jurgen-Paul Westerveld",
-    val phoneOrPaypalMe: String = "paypal.me/jpwesterveld",
-    val accountType: String = "Business Premier"
+    val paypalEmailOrId: String = "",
+    val recipientName: String = "",
+    val phoneOrPaypalMe: String = "",
+    val accountType: String = ""
 )
 
 data class PartnerRegistrationEntity(
@@ -2225,6 +2229,7 @@ class GlobalMarketViewModel(
                     externalAccounts = externals,
                     selectedDestinationId = resolvedDest,
                     availableBalances = verification.balanceSummary.available,
+                    balancesLoaded = true,
                     pendingBalances = verification.balanceSummary.pending,
                     remotePayouts = verification.recentPayouts.ifEmpty { _stripePayoutState.value.remotePayouts },
                     lastStripePayout = verification.recentPayouts.firstOrNull() ?: _stripePayoutState.value.lastStripePayout,
@@ -2308,6 +2313,7 @@ class GlobalMarketViewModel(
                     },
                     isSubmittingPayout = false,
                     availableBalances = refreshedBalance?.available ?: _stripePayoutState.value.availableBalances,
+                    balancesLoaded = _stripePayoutState.value.balancesLoaded || refreshedBalance != null,
                     pendingBalances = refreshedBalance?.pending ?: _stripePayoutState.value.pendingBalances,
                     remotePayouts = updatedRemote,
                     lastStripePayout = created,

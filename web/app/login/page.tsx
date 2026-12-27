@@ -1,9 +1,8 @@
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+"use client";
+
 import { AuthForms } from "@/components/AuthForms";
 
-export default async function LoginPage() {
-  if (await getCurrentUser()) redirect("/items");
+export default function LoginPage() {
   return (
     <div className="auth-wrap">
       <div className="card auth-card">

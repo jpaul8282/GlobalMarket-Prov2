@@ -1576,7 +1576,7 @@ fun OwnerPayoutSectionView(
                             funding = PayoutDestinationRules.checkFunding(
                                 balances = stripePayoutState.availableBalances,
                                 currencyCode = stripePayoutState.selectedExternalAccountCurrencyCode,
-                                balancesLoaded = stripePayoutState.availableBalances.isNotEmpty()
+                                balancesLoaded = stripePayoutState.balancesLoaded
                             ),
                             onEdit = { showEditCredentialsDialog = true }
                         )

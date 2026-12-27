@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "noEmit": false,
+    "incremental": false,
+    "jsx": "preserve",
+    "plugins": [],
+    "lib": ["es2022", "dom"],
+    "outDir": "../.test-build",
+    "rootDir": ".."
+  },
+  "include": ["../lib/store.ts", "../lib/item-shared.ts"]
+}
