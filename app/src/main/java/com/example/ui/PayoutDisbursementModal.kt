@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.PayoutDestinationRules
 import com.example.data.StripeConnectionHealth
 import com.example.ui.theme.CleanBorder
 import com.example.ui.theme.CleanBorderLight
@@ -561,9 +562,20 @@ fun PayoutDisbursementModal(
                                     OutlinedTextField(
                                         value = ibanOrAccount,
                                         onValueChange = { ibanOrAccount = it },
-                                        label = { Text("IBAN / Account Number") },
-                                        modifier = Modifier.weight(1.3f),
+                                        label = { Text("IBAN") },
+                                        modifier = Modifier.weight(1.3f).testTag("disburse_iban_field"),
                                         singleLine = true,
+                                        isError = activeMethod == PayoutMethodType.BANK_WIRE &&
+                                            ibanOrAccount.isNotBlank() &&
+                                            !PayoutDestinationRules.isValidIban(ibanOrAccount),
+                                        supportingText = {
+                                            if (activeMethod == PayoutMethodType.BANK_WIRE &&
+                                                ibanOrAccount.isNotBlank() &&
+                                                !PayoutDestinationRules.isValidIban(ibanOrAccount)
+                                            ) {
+                                                Text("Not a valid IBAN. Payout is blocked until it is fixed.", color = CleanDanger)
+                                            }
+                                        },
                                         colors = OutlinedTextFieldDefaults.colors(
                                             focusedBorderColor = CleanPrimary,
                                             unfocusedBorderColor = CleanBorder
@@ -1173,7 +1185,8 @@ fun PayoutDisbursementModal(
                                     )
                                 }
                             },
-                            enabled = !isDisbursing && parsedAmountUsd > 0.0,
+                            enabled = !isDisbursing && parsedAmountUsd > 0.0 &&
+                                (activeMethod != PayoutMethodType.BANK_WIRE || PayoutDestinationRules.isValidIban(ibanOrAccount)),
                             modifier = Modifier
                                 .weight(1.1f)
                                 .height(50.dp)
