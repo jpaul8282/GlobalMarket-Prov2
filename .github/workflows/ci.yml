@@ -53,6 +53,17 @@ jobs:
         with:
           gradle-version: 9.3.1
 
+      # Firebase config is not in the repo. Store its contents in the repo secret GOOGLE_SERVICES_JSON.
+      - name: Provide google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Add the repo secret GOOGLE_SERVICES_JSON (full contents of app/google-services.json)."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+
       # Compiles all Kotlin (including Compose screens) and runs the payout rules tests.
       - name: Compile and run payout tests
         run: |
