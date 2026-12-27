@@ -40,15 +40,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
 
-      # The repo has no Gradle wrapper, so pin a Gradle version for AGP 9.x.
+      # The repo has no Gradle wrapper. AGP 9.1.x requires Gradle >= 9.3.1 (9.1.0 failed).
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 9.1.0
+          gradle-version: 9.3.1
 
       # Compiles all Kotlin (including Compose screens) and runs the payout rules tests.
       - name: Compile and run payout tests
