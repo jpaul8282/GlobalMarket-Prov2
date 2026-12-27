@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.PayoutDestinationRules
 import com.example.data.PayoutWireEntity
 import com.example.data.TransactionLogEntity
 import com.example.ui.theme.*
@@ -1568,6 +1569,19 @@ fun OwnerPayoutSectionView(
                         }
                     }
 
+                    // Easy payout destination + funding status (bank wire only)
+                    AnimatedVisibility(visible = activeMethod == PayoutMethodType.BANK_WIRE) {
+                        PayoutDestinationStatusRow(
+                            destination = PayoutDestinationRules.checkDestination(payoutConfig.bankWire),
+                            funding = PayoutDestinationRules.checkFunding(
+                                balances = stripePayoutState.availableBalances,
+                                currencyCode = stripePayoutState.selectedExternalAccountCurrencyCode,
+                                balancesLoaded = stripePayoutState.availableBalances.isNotEmpty()
+                            ),
+                            onEdit = { showEditCredentialsDialog = true }
+                        )
+                    }
+
                     // Inline Stripe Live Speed & Destination Controls when Stripe Live is active
                     AnimatedVisibility(visible = activeMethod == PayoutMethodType.STRIPE_PAYOUT) {
                         Column(
@@ -2531,6 +2545,14 @@ fun OwnerEditCredentialsDialog(
     var routingNumber by remember { mutableStateOf(currentConfig.bankWire.routingNumber) }
     var bankCountry by remember { mutableStateOf(currentConfig.bankWire.country) }
 
+    // An empty IBAN is allowed (saves PayPal only), but a filled-in IBAN must be valid.
+    val ibanError: String? =
+        if (ibanOrAccount.isNotBlank() && !PayoutDestinationRules.isValidIban(ibanOrAccount)) {
+            "Not a valid IBAN. Check for typos."
+        } else {
+            null
+        }
+
     var paypalEmail by remember { mutableStateOf(currentConfig.payPal.paypalEmailOrId) }
     var paypalRecipient by remember { mutableStateOf(currentConfig.payPal.recipientName) }
     var paypalMe by remember { mutableStateOf(currentConfig.payPal.phoneOrPaypalMe) }
@@ -2575,9 +2597,16 @@ fun OwnerEditCredentialsDialog(
                 OutlinedTextField(
                     value = ibanOrAccount,
                     onValueChange = { ibanOrAccount = it },
-                    label = { Text("IBAN or Account Number") },
+                    label = { Text("IBAN") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    isError = ibanError != null,
+                    supportingText = {
+                        Text(
+                            text = ibanError ?: "Paste the full IBAN. Spaces are fine.",
+                            color = if (ibanError != null) CleanDanger else CleanTextSecondary
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("owner_credentials_iban_field")
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -2629,6 +2658,7 @@ fun OwnerEditCredentialsDialog(
         },
         confirmButton = {
             Button(
+                enabled = ibanError == null,
                 onClick = {
                     viewModel.updateBankWireDetails(
                         BankWireDetails(

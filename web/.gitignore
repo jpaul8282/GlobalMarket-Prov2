@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+data
+*.db
+*.db-wal
+*.db-shm
+next-env.d.ts
+tsconfig.tsbuildinfo
