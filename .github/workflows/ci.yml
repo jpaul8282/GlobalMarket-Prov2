@@ -37,6 +37,9 @@ jobs:
   android:
     name: Android (compile + payout unit tests)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
 
@@ -53,7 +56,19 @@ jobs:
       # Compiles all Kotlin (including Compose screens) and runs the payout rules tests.
       - name: Compile and run payout tests
         run: |
+          set -o pipefail
           gradle :app:compileDebugKotlin \
                  :app:testDebugUnitTest \
                  --tests "com.example.PayoutDestinationReadinessTest" \
-                 --no-daemon
+                 --no-daemon 2>&1 | tee gradle.log
+
+      # TEMPORARY diagnostics: GitHub log downloads are not reachable from outside, so post the
+      # Gradle error tail as a PR comment. Remove this step once the Android job is green.
+      - name: Post failure log to PR (temporary)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PR=$(gh pr list --head "${{ github.ref_name }}" --json number -q '.[0].number')
+          { echo "Gradle log tail for run ${{ github.run_id }}:"; echo '```'; tail -n 150 gradle.log | cut -c1-300; echo '```'; } > body.md
+          [ -n "$PR" ] && gh pr comment "$PR" --body-file body.md
