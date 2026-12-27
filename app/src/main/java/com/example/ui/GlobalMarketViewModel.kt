@@ -138,21 +138,23 @@ data class StripePayoutUiState(
     val lastSyncedEpochMs: Long? = null
 )
 
+// Defaults are intentionally blank: no personal bank or PayPal details ship in the app.
+// The owner enters their own details in Payout Credentials.
 data class BankWireDetails(
-    val bankName: String = "ING Bank N.V.",
-    val accountHolderName: String = "J.P. Westerveld",
-    val accountNumberOrIban: String = "NL43INGB0006372146",
-    val swiftBic: String = "INGBL2A",
-    val routingNumber: String = "INGBL2A",
-    val country: String = "Netherlands",
-    val intermediaryBank: String = "ING Bank Amsterdam (SEPA)"
+    val bankName: String = "",
+    val accountHolderName: String = "",
+    val accountNumberOrIban: String = "",
+    val swiftBic: String = "",
+    val routingNumber: String = "",
+    val country: String = "",
+    val intermediaryBank: String = ""
 )
 
 data class PayPalDetails(
-    val paypalEmailOrId: String = "westerveldjp@gmail.com",
-    val recipientName: String = "Jurgen-Paul Westerveld",
-    val phoneOrPaypalMe: String = "paypal.me/jpwesterveld",
-    val accountType: String = "Business Premier"
+    val paypalEmailOrId: String = "",
+    val recipientName: String = "",
+    val phoneOrPaypalMe: String = "",
+    val accountType: String = ""
 )
 
 data class PartnerRegistrationEntity(

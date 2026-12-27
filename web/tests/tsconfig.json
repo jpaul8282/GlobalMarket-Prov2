@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "noEmit": false,
+    "incremental": false,
+    "jsx": "preserve",
+    "plugins": [],
+    "baseUrl": "..",
+    "paths": { "@/*": ["./*"] },
+    "outDir": "../.test-build",
+    "rootDir": ".."
+  },
+  "include": ["../lib/**/*.ts", "../app/actions.ts"]
+}
